@@ -3,21 +3,42 @@ workflows:
     name: Ramdan Companion iOS
     instance_type: mac_mini_m2
     working_directory: mobile
+    integrations:
+      app_store_connect: AppStoreConnectKey
     environment:
+      groups:
+        - ios_signing_key
+      vars:
+        BUNDLE_ID: "ca.nncceducation.ramdancompanion"
       node: 22
       xcode: latest
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: ca.nncceducation.ramdancompanion
     scripts:
       - name: Generate Xcode project
         script: |
           npm ci
           node prepare.mjs ios
+      - name: Provision Ramdan Companion for the App Store
+        script: |
+          set -e
+          test "$(node -p "require('./capacitor.config.json').appId")" = "$BUNDLE_ID"
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles --project ios/App/App.xcodeproj
       - name: Sign and build IPA
         script: |
-          xcode-project use-profiles --project ios/App/App.xcodeproj
           xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+      - name: Verify signed app and embedded provisioning profile
+        script: |
+          set -e
+          check_dir=$(mktemp -d)
+          unzip -q build/ios/ipa/*.ipa -d "$check_dir"
+          app="$check_dir/Payload/App.app"
+          codesign --verify --deep --strict "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = "$BUNDLE_ID"
+          security cms -D -i "$app/embedded.mobileprovision" -o "$check_dir/profile.plist"
+          profile_app=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$check_dir/profile.plist")
+          test "${profile_app#*.}" = "$BUNDLE_ID"
     artifacts:
       - mobile/build/ios/ipa/*.ipa
       - build/ios/ipa/*.ipa
@@ -29,7 +50,7 @@ workflows:
       node: 22
       java: 21
       android_signing:
-        - ramdan_upload_keystore
+        - hie_upload_keystore
     scripts:
       - name: Generate Android project
         script: |
@@ -37,12 +58,19 @@ workflows:
           node prepare.mjs android
       - name: Sign Android App Bundle
         script: |
+          set -e
           cd android
           ./gradlew bundleRelease \
             -Pandroid.injected.signing.store.file="$CM_KEYSTORE_PATH" \
             -Pandroid.injected.signing.store.password="$CM_KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$CM_KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$CM_KEY_PASSWORD"
+      - name: Verify signed release bundle
+        script: |
+          set -e
+          bundle=android/app/build/outputs/bundle/release/app-release.aab
+          test -s "$bundle"
+          jarsigner -J-Duser.language=en -verify "$bundle" | grep -F 'jar verified.'
     artifacts:
       - mobile/android/app/build/outputs/bundle/release/*.aab
       - android/app/build/outputs/bundle/release/*.aab
