@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.1",
+    "@fontsource/lora": "^6.0.3",
+    "@kmaslesa/holy-quran-word-by-word-full-data": "^1.0.6",
+    "@quran.ws/text": "^1.0.0",
+    "adhan": "^4.4.6",
+    "esbuild": "^0.28.2",
+    "lucide-static": "^1.98.0",
+    "quran-meta": "^7.2.0",
+    "tz-lookup": "^6.1.25"
+  }
+}

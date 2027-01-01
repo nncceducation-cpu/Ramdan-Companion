@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#083f3c"><title>Ramdan Companion</title>
+<link rel="icon" href="mark.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+<script defer src="lib.js"></script><script defer src="meta.js"></script><script defer src="icons.js"></script><script defer src="core.js"></script><script defer src="app.js"></script>
+</head><body>
+<header><div class="bar wrap"><a href="#today" class="brand"><img src="mark.svg" alt="">Ramdan Companion</a>
+<nav></nav><div class="utils"><button id="place" data-a="location" aria-label="Change location"></button><button id="config" data-a="settings" aria-label="Settings"></button></div></div></header>
+<main class="wrap" id="main"></main>
+<dialog id="modal"></dialog>
+<div id="toast" role="status" hidden></div>
+<audio id="audio" src="athan.mp3" preload="none"></audio>
+<div id="playing" hidden>Adhan · Madinah <button data-a="stop">Stop</button></div>
+<noscript>Please enable JavaScript to use Ramdan Companion.</noscript></body></html>
