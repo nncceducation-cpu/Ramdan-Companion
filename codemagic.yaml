@@ -3,11 +3,12 @@ workflows:
     name: Ramdan Companion iOS
     instance_type: mac_mini_m2
     working_directory: mobile
-    integrations:
-      app_store_connect: AppStoreConnectKey
     environment:
-      groups:
-        - ios_signing_key
+      ios_signing:
+        certificates:
+          - ramdan_companion_distribution_2027
+        provisioning_profiles:
+          - ramdan_companion_app_store_2027
       vars:
         BUNDLE_ID: "ca.nncceducation.ramdancompanion"
       node: 22
@@ -21,9 +22,6 @@ workflows:
         script: |
           set -e
           test "$(node -p "require('./capacitor.config.json').appId")" = "$BUNDLE_ID"
-          keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
-          keychain add-certificates
           xcode-project use-profiles --project ios/App/App.xcodeproj
       - name: Sign and build IPA
         script: |
