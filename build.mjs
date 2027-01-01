@@ -4,6 +4,9 @@ import {Mushaf} from '@quran.ws/text'
 import {quran} from 'quran-meta'
 import raw from '@kmaslesa/holy-quran-word-by-word-full-data/data.json' with {type:'json'}
 import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+const require=createRequire(import.meta.url)
+const {find}=require('geo-tz/all')
 const save=(name,data)=>fs.writeFileSync('dist/'+name,data)
 const read=file=>fs.readFileSync('node_modules/'+file,'utf8')
 const m=await Mushaf.hafs()
@@ -54,5 +57,11 @@ const icons='sunrise sun sunset sun-medium sun-dim moon moon-star cloud-moon boo
 const svg=Object.fromEntries(icons.map(k=>[k,read('lucide-static/icons/'+k+'.svg').replace(/^[^]*?<svg[^>]*>/,'').replace('</svg>','').trim()]))
 save('icons.js','const icons='+JSON.stringify(svg))
 for(const [src,name] of [['@quran.ws/text/data/UthmanicHafs-v-3.0.ttf','hafs.ttf'],['@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2','manrope.woff2'],['@fontsource/lora/files/lora-latin-500-normal.woff2','lora.woff2']])fs.copyFileSync('node_modules/'+src,'dist/'+name)
-save('credits.txt',read('../CREDITS.md')+'\n'+['@quran.ws/text','adhan','tz-lookup','lucide-static','@fontsource-variable/manrope','@fontsource/lora'].map(pkg=>pkg+'\n'+read(pkg+'/LICENSE')).join('\n'))
-await build({stdin:{contents:"import * as adhan from 'adhan';import tz from 'tz-lookup';export {adhan,tz}",resolveDir:process.cwd()},bundle:true,minify:true,globalName:'lib',outfile:'dist/lib.js'})
+const locations=require('city-timezones').cityMapping.map(x=>{
+ const zones=find(x.lat,x.lng)
+ const zone=zones.includes(x.timezone)?x.timezone:zones[0]
+ return [[x.city,x.province,x.iso2].filter(Boolean).join(', '),x.lat,x.lng,zone]
+})
+save('locations.js','const locations='+JSON.stringify(locations))
+save('credits.txt',read('../CREDITS.md')+'\n'+['@quran.ws/text','adhan','@photostructure/tz-lookup','lucide-static','@fontsource-variable/manrope','@fontsource/lora'].map(pkg=>pkg+'\n'+read(pkg+'/LICENSE')).join('\n')+'\nCity-timezones MIT: Kevin Roberts (city-timezones).\n'+read('geo-tz/LICENSE.md'))
+await build({stdin:{contents:"import './solar-refine.mjs';import * as adhan from 'adhan';import tz from '@photostructure/tz-lookup';export {adhan,tz}",resolveDir:process.cwd()},bundle:true,minify:true,globalName:'lib',outfile:'dist/lib.js'})

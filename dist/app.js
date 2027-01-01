@@ -20,7 +20,8 @@ const time=d=>isNaN(d)?'Unavailable':d.toLocaleTimeString('en-US',{hour:'numeric
 const pad=n=>String(n).padStart(2,'0')
 const clock=t=>[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(pad).join(':')
 const iconList=['cloud-moon','sunrise','sun','sun-medium','sunset','moon-star']
-const bearing=()=>Qibla(new Coordinates(s.lat,s.lon))
+const bearing=()=>direction(s)
+const directionLabel=()=>bearing()==null?'No unique direction':bearing().toFixed(1)+'° '+compassPoint()
 const compassPoint=()=>['N','NE','E','SE','S','SW','W','NW'][Math.round(bearing()/45)%8]
 const navs={today:['house','Today'],quran:['book-open','Quran'],qibla:['compass','Qibla'],khitma:['book-open-check','Khitma']}
 function render(){
@@ -51,7 +52,8 @@ function home(){
  return `<div class="timeBox ${active?'active':''}"><div class="row">${ico(iconList[i],26)}${i===1?'':btn('toggle:'+i,ico(s.alarms.includes(i)?'bell-ring':'bell-off',16),'bell',(s.alarms.includes(i)?'Disable':'Enable')+' '+name+' adhan')}</div>
  <span>${name}</span><b>${time(date).replace(/ (AM|PM)/,' <small>$1</small>')}</b></div>`}).join('')}</div>
  <div class="row sub">${btn('settings',ico('settings-2',15)+methods[s.method],'plain')} ${btn('month',ico('calendar-days',15)+'Monthly timetable','plain')}</div>
- ${rows.some(x=>isNaN(x.date))?'<p>Some times are unavailable at this latitude. Check a local timetable.</p>':''}</section>
+ ${rows.some(x=>isNaN(x.date))?'<p>Some times are unavailable. Check your adjustments and local timetable.</p>':''}
+ ${fastCard()}</section>
  <div class="split">
  <section class="card flexCard"><div class="row"><h2>${ico('book-open',23)} Quran</h2>${btn('marks',ico('bookmark',19),'round','Bookmarks')}</div>
  <div class="row grow"><div><h3>${surahAt(s.page)}</h3><p>Page ${s.page} of 604 &nbsp; · &nbsp; Juz ${meta.pages[s.page-1][1]}</p></div><span class="arabic" lang="ar">${meta.surahs[meta.pages[s.page-1][0]-1][1]}</span></div>
@@ -59,7 +61,19 @@ function home(){
  <section class="card flexCard"><h2>${ico('book-open-check',23)} My Khitma</h2>
  <div class="row grow"><div><h3>${s.read.length} <small>/ 604 pages</small></h3><p>${s.start?targetText():'Set a daily reading goal'}</p></div>${ring()}</div>
  <a class="soft" href="#khitma">${s.start?'View reading plan':'Plan my Khitma'}</a></section>
- <section class="card flexCard"><h2>${ico('compass',23)} Qibla</h2><div class="row grow"><div><h3>${bearing().toFixed(1)}° ${compassPoint()}</h3><p>From true north</p></div>${dial(true)}</div><a href="#qibla" class="soft">Open compass</a></section></div>`
+ <section class="card flexCard"><h2>${ico('compass',23)} Qibla</h2><div class="row grow"><div><h3>${directionLabel()}</h3><p>From true north</p></div>${bearing()==null?'':dial(true)}</div><a href="#qibla" class="soft">Open compass</a></section></div>`
+}
+function localNote(){
+ return Math.abs(s.lat-51.045)<.25&&Math.abs(s.lon+114.072)<.4?
+ '<p class="localNote">Calculated times can differ from Calgary Islamic Centre SW. For Feb 8 to 28, 2027, default Iftar was 1 to 2 minutes earlier at the Calgary preset. <a href="https://cicsw.ca/#Prayer-times" target="_blank" rel="noopener">Check the mosque timetable</a> before fasting.</p>':''
+}
+function fastCard(){
+ const f=fasting(rows)
+ return `<details class="fast" ${ramadan(selected)?'open':''}><summary>${ramadan(selected)?'Ramadan · ':''}Suhoor &amp; Iftar</summary>
+ ${f?`<div class="fastTimes"><div>Suhoor ends · Fajr<b>${time(f.suhoorEnd)}</b></div><div>Iftar · Maghrib<b>${time(f.iftar)}</b></div></div>
+ <p>${Math.floor(f.minutes/60)}h ${f.minutes%60}m fast · ${dateText(selected,{month:'short',day:'numeric'})} · ${esc(s.zone)}</p>
+ <p>Finish Suhoor before Fajr. These times follow your selected method and adjustments. Confirm local dates and high-latitude guidance with your mosque.</p>`:'<p>Fasting times unavailable. Consult a local timetable.</p>'}
+ ${btn('ramadan','Ramadan timetable','plain')}</details>${localNote()}`
 }
 function ring(){const pc=s.read.length/604*100;return `<div class="ring" style="--v:${pc}%"><b>${pc===100?100:Math.floor(pc)}%</b></div>`}
 function surahAt(p){return meta.surahs[meta.pages[p-1][0]-1][0]}
@@ -74,6 +88,8 @@ function dial(mini=false){
  return `<div class="dial ${mini?'mini':''}"><div id="face" style="transform:rotate(${mini?0:-(heading||0)}deg)">${['N','E','S','W'].map((n,i)=>`<span style="transform:rotate(${i*90}deg)"><b style="transform:rotate(${-i*90}deg)">${n}</b></span>`).join('')}<div class="needle" style="transform:rotate(${bearing()}deg)"></div></div></div>`
 }
 function qiblaView(){return `<section class="card centered"><h1>Qibla direction</h1>${btn('location',ico('map-pin')+esc(s.city),'pill')}
+ ${bearing()==null?'<p>There is no unique bearing at these coordinates.</p></section>':compassView()}`}
+function compassView(){return `
  ${dial()}<h2>${bearing().toFixed(1)}° ${compassPoint()} from true north</h2>
  <p id="orient">Point the top of your screen north. The gold tip points toward the Kaaba.</p>
  ${btn('compass',ico('compass')+(compassOn?'Stop compass':'Use device compass'),'primary')}
@@ -222,15 +238,27 @@ function choosePlace(){
  <label>Search cities<input id="city" type="search" placeholder="City name"></label>
  <div id="cities"></div>
  <details><summary>Enter coordinates</summary><form id="coords"><label>Latitude<input type="number" step="any" min="-89.99" max="89.99" required id="lat" value="${s.lat}"></label><label>Longitude<input type="number" step="any" min="-180" max="180" required id="lon" value="${s.lon}"></label><button class="soft">Use coordinates</button></form></details>`)
- const list=()=>{$('cities').innerHTML=cities.map(([name],i)=>norm(name).includes(norm($('city').value))?btn('city:'+i,name+ico('map-pin',15),'day'):'').join('')||'<p>Use coordinates for other cities.</p>'}
+ const list=()=>{
+ const q=norm($('city').value)
+ const results=[]
+ for(const [i,[name]] of allCities.entries()){
+ if(norm(name).includes(q))results.push(btn('city:'+i,esc(name)+ico('map-pin',15),'day'))
+ if(results.length>=40)break
+ }
+ $('cities').innerHTML=results.join('')||'<p>Use coordinates for other cities.</p>'
+ }
  $('city').oninput=list;list()
 }
+const allCities=[...cities,...locations]
 function locate(c){
  Object.assign(s,locationAt(c));selected=null;save();modal.close();render()
- toast('Using '+s.city+' · '+s.zone)
+ if(c[0]==='Custom'||c[0]==='My location')settings()
+ else toast('Using '+s.city+' · '+s.zone)
 }
 function settings(){
  pop('Settings',`<form id="prefs">
+ <label>Local time zone<select id="zone">${opt(Object.fromEntries([...new Set([s.zone,...(Intl.supportedValuesOf?.('timeZone')||[]),'UTC'])].map(z=>[z,z])),s.zone)}</select></label>
+ <p>Check this zone after changing location, especially near a border.</p>
  <label>Calculation method<select id="method">${opt(methods,s.method)}</select></label>
  <label>Asr calculation<select id="school">${opt({Shafi:'Standard',Hanafi:'Hanafi'},s.school)}</select></label>
  <label>High latitude rule<select id="rule">${opt({auto:'Adhan recommended',MiddleOfTheNight:'Middle of the night',SeventhOfTheNight:'One seventh of the night',TwilightAngle:'Twilight angle'},s.rule)}</select></label>
@@ -268,6 +296,18 @@ function calendar(){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([[...list,'END:VCALENDAR',''].join('\r\n')+'\r\n'],{type:'text/calendar'}))
  a.download='Prayer-times.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+function ramadanTable(){
+ let start=selected
+ for(let n=0;n<370&&!ramadan(start);n++)start=move(start,1)
+ if(!ramadan(start))return pop('Calendar unavailable','Check your device calendar support.')
+ while(ramadan(move(start,-1)))start=move(start,-1)
+ let table=''
+ for(let d=start;ramadan(d);d=move(d,1)){
+  const f=fasting(schedule(d,s))
+  table+='<tr class="'+(d===today?'active':'')+'"><td>'+dateText(d,{month:'short',day:'numeric'})+'</td>'+(f?'<td>'+time(f.suhoorEnd)+'</td><td>'+time(f.iftar)+'</td>':'<td colspan="2">Check locally</td>')+'</tr>'
+ }
+ pop('Ramadan '+start.slice(0,4),`<p>${esc(s.city)} · ${methods[s.method]} · ${esc(s.zone)}</p><p>Umm al-Qura dates are estimates. Confirm local moon sightings.</p>${localNote()}<div class="scroll"><table><thead><tr><th>Date</th><th>Fajr · Suhoor ends</th><th>Iftar</th></tr></thead><tbody>${table}</tbody></table></div>`)
 }
 function month(day){
  const start=day.slice(0,8)+'01'
@@ -314,7 +354,7 @@ document.addEventListener('submit',e=>{
  case 'record':if(+$('from').value>+$('through').value)return toast('Check the page range')
  for(let p=+$('from').value;p<=+$('through').value;p++)if(!s.read.includes(p))s.read.push(p)
  break
- case 'prefs':s.rule=$('rule').value;s.method=$('method').value;s.school=$('school').value;s.military=$('format').value==='24';s.offsets=names.map((_,i)=>+$('adj'+i).value);break
+ case 'prefs':s.zone=$('zone').value;selected=null;s.rule=$('rule').value;s.method=$('method').value;s.school=$('school').value;s.military=$('format').value==='24';s.offsets=names.map((_,i)=>+$('adj'+i).value);break
  }
  modal.close();save();render()
 })
@@ -324,7 +364,7 @@ document.addEventListener('click',async e=>{
  switch(a){
  case 'close':return modal.close()
  case 'location':return choosePlace()
- case 'city':return locate(cities[n])
+ case 'city':return locate(allCities[n])
  case 'gps':{
  const m=$('locmsg');m.textContent='Finding your location...'
  const fail=()=>{m.textContent='Location unavailable. Select a city or enter coordinates.'}
@@ -348,6 +388,7 @@ document.addEventListener('click',async e=>{
  case 'stop':return stop()
  case 'ics':return calendar()
  case 'month':return month(id||selected)
+ case 'ramadan':return ramadanTable()
  case 'jump':return jump()
  case 'marks':return marks()
  case 'open':wordFocus=+w;return go(n)

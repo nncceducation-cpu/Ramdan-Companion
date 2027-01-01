@@ -43,6 +43,12 @@ h1,h3{font:500 2rem Lora,Georgia;color:var(--forest);letter-spacing:-.6px}
 .dates span{color:#ffde9f}
 .card{border-radius:23px;background:white;border:1px solid var(--line);box-shadow:0 3px 9px #0f463405;padding:26px}
 .prayers,.split{margin-top:22px}
+.fast{margin:15px 0 0;padding:13px 0 0}
+.fast summary,.fast p{font-size:.88rem}
+.localNote{font-size:.875rem;padding:12px 14px;background:#fff6df;color:#68471a;border-radius:12px}
+.localNote a{text-decoration:underline;font-weight:750}
+.fastTimes{display:flex;justify-content:space-around;gap:10px;text-align:center;background:#eff6f1;padding:14px 7px;border-radius:14px;margin:14px auto;font-size:.86rem;color:var(--teal)}
+.fastTimes b{display:block;font-size:1.3rem;color:var(--forest)}
 .prayers{padding:23px 28px 17px}
 h2{font-size:1.33rem;letter-spacing:-.65px;font-weight:780;gap:10px;color:var(--forest)}
 h2 svg{color:var(--teal)}
