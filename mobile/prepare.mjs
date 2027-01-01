@@ -6,6 +6,16 @@ import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 fs.cpSync('../dist','www',{recursive:true})
 const modify=(file,update)=>fs.writeFileSync(file,update(fs.readFileSync(file,'utf8')))
+// The English source permits republication with source, publisher and version.
+// Keep the packaged verse files and notes unchanged. Include attribution in
+// the offline Settings and reader views, not just in the product listing.
+const translation='Saheeh International, v1.1.2 · Noor International Center · QuranEnc.com'
+const source='https://quranenc.com/en/browse/english_saheeh'
+modify('www/app.js', js=>{
+  if(!js.includes('Saheeh International')) throw Error('Translation credit missing')
+  return js.replaceAll('Saheeh International',translation)
+})
+modify('www/credits.txt', text=>text+'\n\nEnglish translation: '+translation+'\n'+source+'\nThe text and notes are distributed unchanged via Quranpedia. See QuranEnc.com for corrections.\n')
 const cap=(...args)=>execFileSync('node_modules/.bin/cap',args,{stdio:'inherit'})
 const icon=()=>sharp('../dist/mark.svg',{density:1800}).flatten({background:'#09554d'})
 const version=process.env.BUILD_NUMBER||'1'
