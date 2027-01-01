@@ -3,6 +3,8 @@ workflows:
     name: Ramdan Companion iOS
     instance_type: mac_mini_m2
     working_directory: mobile
+    integrations:
+      app_store_connect: AppStoreConnectKey
     environment:
       ios_signing:
         certificates:
@@ -40,6 +42,11 @@ workflows:
     artifacts:
       - mobile/build/ios/ipa/*.ipa
       - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
   ramdan-android:
     name: Ramdan Companion Android
     instance_type: mac_mini_m2
@@ -72,3 +79,28 @@ workflows:
     artifacts:
       - mobile/android/app/build/outputs/bundle/release/*.aab
       - android/app/build/outputs/bundle/release/*.aab
+
+  store-screens:
+    name: Ramdan store screenshots
+    instance_type: mac_mini_m2
+    max_build_duration: 12
+    environment:
+      node: 22
+    scripts:
+      - name: Capture bundled screens at phone and tablet sizes
+        script: |
+          set -eu
+          mkdir -p capture
+          cp store-screens.cjs capture/
+          cd capture
+          npm install --ignore-scripts --no-audit --no-fund --no-save playwright@1.56.1
+          ./node_modules/.bin/playwright install chromium --only-shell
+          python3 -m http.server 8174 --bind 127.0.0.1 --directory ../dist > /dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:8174/ >/dev/null
+          node store-screens.cjs
+          zip -qr ../store-screens.zip screens
+    artifacts:
+      - store-screens.zip
+      - capture/screens/*/*.png
