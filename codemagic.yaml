@@ -1,0 +1,48 @@
+workflows:
+  ramdan-ios:
+    name: Ramdan Companion iOS
+    instance_type: mac_mini_m2
+    working_directory: mobile
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: ca.nncceducation.ramdancompanion
+    scripts:
+      - name: Generate Xcode project
+        script: |
+          npm ci
+          node prepare.mjs ios
+      - name: Sign and build IPA
+        script: |
+          xcode-project use-profiles --project ios/App/App.xcodeproj
+          xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - mobile/build/ios/ipa/*.ipa
+      - build/ios/ipa/*.ipa
+  ramdan-android:
+    name: Ramdan Companion Android
+    instance_type: mac_mini_m2
+    working_directory: mobile
+    environment:
+      node: 22
+      java: 21
+      android_signing:
+        - ramdan_upload_keystore
+    scripts:
+      - name: Generate Android project
+        script: |
+          npm ci
+          node prepare.mjs android
+      - name: Sign Android App Bundle
+        script: |
+          cd android
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file="$CM_KEYSTORE_PATH" \
+            -Pandroid.injected.signing.store.password="$CM_KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$CM_KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$CM_KEY_PASSWORD"
+    artifacts:
+      - mobile/android/app/build/outputs/bundle/release/*.aab
+      - android/app/build/outputs/bundle/release/*.aab

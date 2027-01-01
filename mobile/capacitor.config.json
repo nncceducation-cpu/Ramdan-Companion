@@ -1,0 +1,11 @@
+{
+  "appId": "ca.nncceducation.ramdancompanion",
+  "appName": "Ramdan Companion",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "automatic"
+  },
+  "android": {
+    "backgroundColor": "#f4f7f5"
+  }
+}

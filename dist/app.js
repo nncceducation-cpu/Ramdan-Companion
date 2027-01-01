@@ -3,20 +3,21 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const ico=(name,size=20)=>`<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
 const btn=(a,html,cls='',label='')=>`<button class="${cls}" data-a="${a}" ${label?'aria-label="'+esc(label)+'" title="'+esc(label)+'"':''}>${html}</button>`
 const opt=(obj,x)=>Object.entries(obj).map(([v,t])=>`<option value="${esc(v)}" ${v==x?'selected':''}>${esc(t)}</option>`).join('')
-let s={...locationAt(cities[0]),method:'NorthAmerica',rule:'auto',school:'Shafi',offsets:[0,0,0,0,0,0],alarms:[],notify:false,volume:80,page:1,marks:[],saved:[],read:[],size:30,flow:false,span:30}
+let s={lang:"en",defaultAlert:{tone:"madinah",pulse:"off"},alertsByPrayer:{},...locationAt(cities[0]),method:'NorthAmerica',rule:'auto',school:'Shafi',offsets:[0,0,0,0,0,0],alarms:[],notify:false,volume:80,page:1,marks:[],saved:[],read:[],size:30,flow:false,span:30}
 try{Object.assign(s,JSON.parse(localStorage.getItem('ramdan1')))}catch{}
 let timer,route,today,selected,rows,next,reading,compassOn=false,heading=null,currentSound,wordFocus
 const dataCache={}
 const save=()=>{try{localStorage.setItem('ramdan1',JSON.stringify(s))}catch{toast('Storage unavailable. Changes will last only this session.')}}
-function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4500)}
+function toast(msg){$('toast').textContent=t(msg);$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4500)}
 function pop(title,content){
  modal.innerHTML=`<div class="row"><h2>${title}</h2>${btn('close',ico('x'),'round','Close')}</div>${content}`
+ localize(modal)
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
 const localDay=()=>dayIn(new Date(),s.zone)
-const dateText=(day,opts={month:'long',day:'numeric',year:'numeric',weekday:'long'},locale='en-US')=>new Date(day+'T12:00:00Z').toLocaleDateString(locale,{...opts,timeZone:'UTC'})
-const time=d=>isNaN(d)?'Unavailable':d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:!s.military,timeZone:s.zone})
+const dateText=(day,opts={month:'long',day:'numeric',year:'numeric',weekday:'long'},locale=locales[s.lang])=>new Date(day+'T12:00:00Z').toLocaleDateString(locale.replace("en-US-u-",locales[s.lang]+"-u-"),{...opts,timeZone:'UTC'})
+const time=d=>isNaN(d)?t('Unavailable'):d.toLocaleTimeString(locales[s.lang],{hour:'numeric',minute:'2-digit',hour12:!s.military,timeZone:s.zone})
 const pad=n=>String(n).padStart(2,'0')
 const clock=t=>[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(pad).join(':')
 const iconList=['cloud-moon','sunrise','sun','sun-medium','sunset','moon-star']
@@ -27,6 +28,7 @@ const navs={today:['house','Today'],quran:['book-open','Quran'],qibla:['compass'
 let textOnly=false
 function render(){
  madinah.dispose()
+ setLanguage()
  route=Object.hasOwn(navs,location.hash.slice(1))?location.hash.slice(1):'today'
  if(route!='qibla')stopCompass()
  document.querySelector('nav').innerHTML=Object.entries(navs).map(([id,[icon,title]])=>`<a href="#${id}" ${route===id?'aria-current="page"':''}>${ico(icon)}${title}</a>`).join('')
@@ -36,7 +38,10 @@ function render(){
  selected=selected||today
  rows=schedule(selected,s)
  next=upcoming(today,s,new Date())
+ refreshReminders()
  main.innerHTML=({today:home,quran:reader,qibla:qiblaView,khitma:khitma})[route]()
+ localize(document.querySelector('header'));localize(main)
+ $('legal').innerHTML=btn('privacy',t('Privacy statement'))+btn('disclaimer',t('Disclaimer'))
  if(route==='quran')showPage()
  tick()
 }
@@ -47,12 +52,12 @@ function home(){
  <div class="count"><strong id="countdown"></strong> ${next?'remaining':''}</div>
  <div class="dates">${ico('calendar-days',17)}${dateText(today)} <i></i> <span>${dateText(today,{day:'numeric',month:'long',year:'numeric'},'en-US-u-ca-islamic-umalqura')}</span></div></div></section>
  <section class="card prayers"><div class="row"><h2>Prayer times</h2>
- <div class="actions">${btn('alerts',ico(s.alarms.length?'volume-2':'bell',17)+'Adhan '+(s.alarms.length?'on':'off'),'pill'+(s.alarms.length?' active':''))}
+ <div class="actions">${btn('alerts',ico(s.alarms.length?'volume-2':'bell',17)+(s.alarms.length?'Alerts on':'Alerts off'),'pill'+(s.alarms.length?' active':''))}
  <div class="dateSwitch">${btn('prev',ico('chevron-left',17),'','Previous day')}${btn('date',selected===today?'Today':dateText(selected,{month:'short',day:'numeric'}),'','Choose date')}${btn('next',ico('chevron-right',17),'','Next day')}</div></div></div>
  <div class="times">${rows.map(({i,date,name})=>{
  let active=i===next?.i&&selected===next?.day
  return `<div class="timeBox ${active?'active':''}"><div class="row">${ico(iconList[i],26)}${i===1?'':btn('toggle:'+i,ico(s.alarms.includes(i)?'bell-ring':'bell-off',16),'bell',(s.alarms.includes(i)?'Disable':'Enable')+' '+name+' adhan')}</div>
- <span>${name}</span><b>${time(date).replace(/ (AM|PM)/,' <small>$1</small>')}</b></div>`}).join('')}</div>
+ <span>${ramadan(selected)&&i===0?'Imsak · Fajr':ramadan(selected)&&i===4?'Iftar · Maghrib':name}</span><b>${time(date).replace(/ (AM|PM)/,' <small>$1</small>')}</b></div>`}).join('')}</div>
  <div class="row sub">${btn('settings',ico('settings-2',15)+methods[s.method],'plain')} ${btn('month',ico('calendar-days',15)+'Monthly timetable','plain')}</div>
  ${rows.some(x=>isNaN(x.date))?'<p>Some times are unavailable. Check your adjustments and local timetable.</p>':''}
  ${fastCard()}</section>
@@ -72,7 +77,7 @@ function localNote(){
 function fastCard(){
  const f=fasting(rows)
  return `<details class="fast" ${ramadan(selected)?'open':''}><summary>${ramadan(selected)?'Ramadan · ':''}Suhoor &amp; Iftar</summary>
- ${f?`<div class="fastTimes"><div>Suhoor ends · Fajr<b>${time(f.suhoorEnd)}</b></div><div>Iftar · Maghrib<b>${time(f.iftar)}</b></div></div>
+ ${f?`<div class="fastTimes"><div>${ramadan(selected)?'Imsak · Fajr':'Suhoor ends · Fajr'}<b>${time(f.suhoorEnd)}</b></div><div>Iftar · Maghrib<b>${time(f.iftar)}</b></div></div>
  <p>${Math.floor(f.minutes/60)}h ${f.minutes%60}m fast · ${dateText(selected,{month:'short',day:'numeric'})} · ${esc(s.zone)}</p>
  <p>Finish Suhoor before Fajr. These times follow your selected method and adjustments. Confirm local dates and high-latitude guidance with your mosque.</p>`:'<p>Fasting times unavailable. Consult a local timetable.</p>'}
  ${btn('ramadan','Ramadan timetable','plain')}</details>${localNote()}`
@@ -156,11 +161,13 @@ function reader(){
  ${btn('jump',ico('search'),'round','Find surah, juz or page')}${btn('marks',ico('book-marked'),'round','Saved pages and words')}${both?'':mark(p)}</div></div>
  <div class="row readerBar">${btn('jump',esc(surahAt(p))+' · Juz '+meta.pages[p-1][1]+ico('chevron-down',16),'plain')}
  <div class="actions">${!s.flow&&!textOnly&&madinah.supported&&madinah.wide?.matches?btn('spread',both?'Single page':'Two pages','pill'):''}
- ${btn('layout',s.flow?'Print layout':'Large text','pill')}${s.flow?btn('smaller','A-','round')+btn('larger','A+','round'):''}</div></div>
+ ${s.flow?btn('smaller','A-','round')+btn('larger','A+','round'):''}</div></div>
+ <div class="modeTabs">${['Reading Quran','Quran with Tafseer'].map((label,i)=>`<button aria-pressed="${!!i===s.flow}" ${!!i===s.flow?'':'data-a="layout"'}>${t(label)}</button>`).join('')}</div>
  <div class="pager">${next}${indicator}${prev}</div>
  <p class="hint">Tap a word for its meaning and root<br><span lang="ar" dir="rtl">اضغط على كلمة لمعرفة معناها وجذرها</span></p>
  ${s.flow||textOnly||!madinah.supported?'':`<div id="printBook" dir="rtl">${pages.map(n=>`<div class="leaf"><canvas data-p="${n}" aria-hidden="true"></canvas>${both?`<div class="actions" dir="ltr">${mark(n)}${read(n)}</div>`:''}</div>`).join('')}</div>`}
  <div id="paper" lang="ar" dir="rtl" class="${s.flow?'flow':''}" style="--size:${s.size}px">…</div>
+ ${s.flow?'<section id="tafseer"><h3>'+t('Tafseer')+'</h3></section>':''}
  <div class="pager bottom">${next}${both?indicator:read(p)}${prev}</div>
  <p class="hint">Hafs · Madinah 1441 AH · King Fahd Complex via Quran.ws</p></section>`
 }
@@ -188,10 +195,22 @@ async function showPage(){
  return btn('word:'+i,esc(text),'word '+(s.saved.some(x=>x.p===p&&x.i===i)?'saved':''))+(end?' <span class="ayah">'+end+'</span>':'')
  }).join(' ')+'</div>'
  }).join('')
+ if(s.flow)fillTafseer($('tafseer'),reading)
  await document.fonts.load('32px Hafs')
  fit()
  if(wordFocus!=null){word(wordFocus);wordFocus=null}
  }catch{paper.innerHTML=btn('retry','Reload page','pill')}
+}
+async function fillTafseer(panel,words){
+ const verses=[...new Set(words.map(w=>w[3]))]
+ try{
+  const lines=await Promise.all(verses.map(async ref=>{
+   const [ar,en]=(await json('context'+Math.floor((parseInt(ref)-1)/19)))[ref]
+   const clean=x=>esc(x.replace(/<[^>]*>/g,' ').trim())
+   return `<article><b dir="ltr">${ref}</b><p lang="ar" dir="rtl">${clean(ar)}</p><p dir="ltr" lang="en">${clean(en.split('<div')[0])}</p></article>`
+  }))
+  if(panel.isConnected)panel.innerHTML+=`<small>المختصر في تفسير القرآن الكريم · Saheeh International</small>`+lines.join('')
+ }catch{panel.innerHTML+=btn('retry',t('Reload explanation'),'pill')}
 }
 function fit(){
  let paper=$('paper')
@@ -298,25 +317,11 @@ function settings(){
  <details><summary>Adjust times in minutes</summary><div class="adjust">${names.map((name,i)=>`<label>${name}<input type="number" id="adj${i}" required min="-45" max="45" value="${s.offsets[i]}"></label>`).join('')}</div></details>
  <p>Compare with your local mosque. Hijri dates follow Umm al-Qura and may differ from local moon sightings. The Umm al-Qura method uses a 120-minute Isha interval during Ramadan.</p>
  <button class="primary">Save settings</button></form>
- ${btn('alerts',ico('bell')+'Adhan & alerts','soft')}<p>Hafs 1441 AH print via Quran.ws. Arabic word glosses from Quranics. Roots and dictionary forms from the Quranic Arabic Corpus. Arabic commentary and Saheeh International via <a href="https://quranpedia.net" target="_blank" rel="noopener">Quranpedia</a>. Adhan recorded by ejaz215 (CC BY 3.0).</p><a href="credits.txt" target="_blank">Sources and licences</a> · <a href="print-notice.txt" target="_blank">Madinah print notice</a>`)
+ ${btn('alerts',ico('bell')+'Adhan & alerts','soft')}<p>Hafs 1441 AH print via Quran.ws. Arabic word glosses from Quranics. Roots and dictionary forms from the Quranic Arabic Corpus. Arabic commentary and Saheeh International via <a href="https://quranpedia.net" target="_blank" rel="noopener">Quranpedia</a>. </p><a href="credits.txt" target="_blank">Sources and licences</a> · <a href="print-notice.txt" target="_blank">Madinah print notice</a>`)
 }
-function alerts(){
- pop('Adhan & alerts',`<p>Call to prayer from the Prophet's Mosque, Madinah.</p>
- ${btn('play',ico(sound.paused?'play':'pause')+(sound.paused?'Play adhan':'Stop adhan'),'soft')}
- <label>Volume<input id="vol" type="range" value="${s.volume}" min="1" max="100"></label>
- ${names.map((name,i)=>i===1?'':btn('alarm:'+i,name+'<span class="switch '+(s.alarms.includes(i)?'on':'')+'"></span>','day',name+' sound '+(s.alarms.includes(i)?'on':'off'))).join('')}
- <p>Keep this page active for audio. Play a preview to allow sound in this session. Phones may suspend alerts when locked or in the background.</p>
- ${btn('notify',ico('bell')+(s.notify?'Disable':'Enable')+' browser notifications','pill')}
- <p>For reminders when closed, import the next 30 days into your calendar. Uses standard calendar alerts for selected prayers, not the recording.</p>
- ${btn('ics',ico('calendar-plus')+'Export selected prayers','primary')}`)
- $('vol').oninput=e=>{s.volume=+e.target.value;sound.volume=s.volume/100;save()}
-}
-function stop(){sound.pause();sound.currentTime=0;$('playing').hidden=true}
-function play(){
- sound.volume=s.volume/100
- sound.play().then(()=>{$('playing').hidden=false;if(modal.open&&$('vol'))alerts()}).catch(()=>{pop('Prayer audio',`<p>Automatic playback was blocked or the audio could not load. Press play to retry.</p>${btn('play','Play adhan','primary')}`)})
-}
-sound.onended=()=>{stop();if(modal.open&&$('vol'))alerts()}
+sound.onended=stop
+modal.addEventListener('close',()=>{if(playing?.preview)stop()})
+function closePreview(){if(playing?.preview)stop()}
 function calendar(){
  if(!s.alarms.length){pop('Select prayers',btn('alerts','Choose prayer reminders','primary'));return}
  const stamp=date=>date.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
@@ -339,15 +344,44 @@ function ramadanTable(){
   const f=fasting(schedule(d,s))
   table+='<tr class="'+(d===today?'active':'')+'"><td>'+dateText(d,{month:'short',day:'numeric'})+'</td>'+(f?'<td>'+time(f.suhoorEnd)+'</td><td>'+time(f.iftar)+'</td>':'<td colspan="2">Check locally</td>')+'</tr>'
  }
- pop('Ramadan '+start.slice(0,4),`<p>${esc(s.city)} · ${methods[s.method]} · ${esc(s.zone)}</p><p>Umm al-Qura dates are estimates. Confirm local moon sightings.</p>${localNote()}<div class="scroll"><table><thead><tr><th>Date</th><th>Fajr · Suhoor ends</th><th>Iftar</th></tr></thead><tbody>${table}</tbody></table></div>`)
+ pop('Ramadan '+start.slice(0,4),`<p>${esc(s.city)} · ${methods[s.method]} · ${esc(s.zone)}</p><p>Umm al-Qura dates are estimates. Confirm local moon sightings.</p>${localNote()}<div class="scroll"><table><thead><tr><th>Date</th><th>Imsak · Fajr</th><th>Iftar</th></tr></thead><tbody>${table}</tbody></table></div>`)
+}
+const lunarSupported=hijri.resolvedOptions().calendar==='islamic-umalqura'
+function calendarMonth(day,lunar){
+ if(!lunar){
+  const start=day.slice(0,8)+'01'
+  return {start,end:move(start,32).slice(0,8)+'01'}
+ }
+ if(!lunarSupported)throw Error('Hijri calendar unavailable')
+ const number=d=>hijri.format(new Date(d+'T12:00:00Z'))
+ const month=number(day)
+ let start=day
+ for(let i=0;i<30&&number(move(start,-1))===month;i++)start=move(start,-1)
+ let end=move(start,29)
+ if(number(end)===month)end=move(end,1)
+ return {start,end}
 }
 function month(day){
- const start=day.slice(0,8)+'01'
+ const lunar=s.lunar&&lunarSupported
+ const {start,end}=calendarMonth(day,lunar)
+ const fmt=(d,opts,isLunar=lunar)=>dateText(d,{...opts,calendar:isLunar?'islamic-umalqura':'gregory'})
  let table=''
- for(let d=start;d.slice(0,7)===start.slice(0,7);d=move(d,1)){
- table+='<tr class="'+(d===today?'active':'')+'"><td>'+d.slice(-2)+'</td>'+schedule(d,s).map(x=>'<td>'+time(x.date)+'</td>').join('')+'</tr>'
+ for(let d=start;d<end;d=move(d,1)){
+  const isFast=ramadan(d),values=schedule(d,s),valid=fasting(values)
+  table+=`<tr class="${d===today?'active':''}"><td>${btn('chooseDay:'+d,fmt(d,{day:'numeric'})+'<small>'+fmt(d,{day:'numeric',month:'short'},!lunar)+'</small>','calDay')}</td>`
+  table+=values.map(({date,i})=>{
+   const tag=isFast&&(i===0||i===4)
+   return `<td>${tag?'<small>'+t(i===0?'Imsak':'Iftar')+'</small>':''}${tag&&!valid?t('Check locally'):time(date)}</td>`
+  }).join('')+'</tr>'
  }
- pop('Prayer timetable',`<div class="row">${btn('month:'+move(start,-1),ico('chevron-left'),'round','Previous month')}<b>${dateText(start,{month:'long',year:'numeric'})}</b>${btn('month:'+move(start,32),ico('chevron-right'),'round','Next month')}</div><p>${esc(s.city)} · ${methods[s.method]}</p><div class="scroll"><table><thead><tr><th>Day</th>${names.map(n=>'<th>'+n+'</th>').join('')}</tr></thead><tbody>${table}</tbody></table></div>`)
+ pop('Prayer timetable',`<div class="modeTabs">
+ <button data-a="calendarType:g:${day}" aria-pressed="${!lunar}">Gregorian</button>
+ <button data-a="calendarType:h:${day}" aria-pressed="${!!lunar}" ${!lunarSupported?'disabled':''}>Hijri (lunar)</button></div>
+ <div class="row">${btn('month:'+move(start,-1),ico('chevron-left'),'round','Previous month')}<b>${fmt(day,{month:'long',year:'numeric'})}</b>${btn('month:'+end,ico('chevron-right'),'round','Next month')}</div>
+ <p>${esc(s.city)} · ${methods[s.method]}</p>
+ <div class="scroll calendarScroll"><table><thead><tr><th>Day</th>${names.map(n=>'<th>'+n+'</th>').join('')}</tr></thead><tbody>${table}</tbody></table></div>
+ <p>Imsak is shown at Fajr. Iftar is shown at Maghrib.</p>
+ <p>Umm al-Qura dates are estimates. Confirm local moon sightings.</p>${localNote()}`)
 }
 function toggle(arr,k){if(arr.includes(k))arr.splice(arr.indexOf(k),1);else arr.push(k)}
 function tick(){
@@ -366,11 +400,9 @@ function checkAlerts(){
  let delta=Date.now()-x.date
  if(delta>=0&&delta<60000&&s.alarms.includes(x.i)&&s.fired!==+x.date){
  s.fired=+x.date;save()
- play();toast('Time for '+x.name)
- if(s.notify&&window.Notification?.permission==='granted'){
- const msg=x.name+' · '+time(x.date)
- navigator.serviceWorker?.getRegistration().then(reg=>reg?reg.showNotification(msg):new Notification(msg)).catch(()=>{})
- }
+ play(profile(x.i),false,x.name)
+ toast(t('Time for')+' '+t(x.name))
+ notifyPrayer(x)
  }
  }
 }
@@ -384,6 +416,7 @@ window.addEventListener('keydown',e=>{
 modal.onclick=e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()}
 document.addEventListener('submit',e=>{
  e.preventDefault()
+ if(e.target.id==='tonePrefs')return
  switch(e.target.id){
  case 'plan':s.start=$('start').value;s.span=+$('days').value;break
  case 'coords':return locate(['Custom',+$('lat').value,+$('lon').value])
@@ -395,6 +428,7 @@ document.addEventListener('submit',e=>{
  }
  modal.close();save();render()
 })
+$('language').onchange=e=>{s.lang=e.target.value;save();render()}
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-a]');if(!el)return
  const [a,id,w]=el.dataset.a.split(':'),n=+id
@@ -405,12 +439,22 @@ document.addEventListener('click',async e=>{
  case 'gps':{
  const m=$('locmsg');m.textContent='Finding your location...'
  const fail=()=>{m.textContent='Location unavailable. Select a city or enter coordinates.'}
+ if(phone){
+  try{
+   const pos=await phone.Geolocation.getCurrentPosition({timeout:10000})
+   if(m.isConnected&&modal.open)locate(['My location',pos.coords.latitude,pos.coords.longitude])
+  }catch{fail()}
+  return
+ }
  if(!navigator.geolocation)return fail()
  return navigator.geolocation.getCurrentPosition(p=>{if(m.isConnected&&modal.open)locate(['My location',p.coords.latitude,p.coords.longitude])},fail,{timeout:10000})
  }
  case 'settings':return settings()
+ case 'retry':return render()
  case 'compass':return compass()
- case 'alerts':return alerts()
+ case 'alerts':closePreview();return alerts()
+ case 'editAlert':return editAlert(id)
+ case 'useDefault':closePreview();delete s.alertsByPrayer[n];save();return alerts()
  case 'date':pop('Choose date','<label>Date<input type="date" id="when" value="'+selected+'" min="1900-01-01" max="2100-12-31"></label>'+btn('today','Return to today','soft'));$('when').onchange=e=>{if(e.target.value&&e.target.checkValidity()){selected=e.target.value;modal.close();render()}};return
  case 'today':selected=today;modal.close();break
  case 'prev':selected=move(selected,-1);break
@@ -418,13 +462,21 @@ document.addEventListener('click',async e=>{
  case 'toggle':case 'alarm':toggle(s.alarms,n);save();render();if(a==='alarm'||s.alarms.includes(n)&&!s.prompted){s.prompted=true;save();alerts()}return
  case 'notify':
  if(s.notify)s.notify=false
+ else if(phone){
+  try{s.notify=(await phone.LocalNotifications.requestPermissions()).display==='granted'}catch{s.notify=false}
+  if(!s.notify)return pop('Notifications unavailable',btn('alerts','Back to alerts','soft'))
+ }
  else if(!window.Notification||await Notification.requestPermission()!=='granted'){pop('Notifications unavailable','Allow notifications in browser settings if supported, or use calendar reminders.'+btn('alerts','Back to alerts','soft'));return}
  else s.notify=true
- save();alerts();return
- case 'play':if(sound.paused)return play();stop();return alerts()
+ save();refreshReminders();alerts();return
+ case 'play':if(playing)return stop();return play(draftAlert(),true)
  case 'stop':return stop()
  case 'ics':return calendar()
  case 'month':return month(id||selected)
+ case 'calendarType':s.lunar=id==='h';save();return month(w)
+ case 'chooseDay':selected=id;modal.close();break
+ case 'privacy':return pop('Privacy statement',`<p>Your location, alerts, bookmarks and reading progress are stored on this device. Clear app or site data to erase them. The app uses no ads or analytics. Hosting providers may process network requests. Calendar exports and external links follow their own privacy rules.</p><a href="privacy.html" target="_blank" rel="noopener">Privacy statement · English</a>`)
+ case 'disclaimer':return pop('Disclaimer',`<p>Prayer and fasting times are estimates. Confirm them with your mosque, especially at high latitudes. Compass accuracy depends on your device. Word meanings are study aids. Consult a qualified scholar for religious rulings.</p><p>Keep the app open for sound and vibration. Locked phones may pause alerts.</p>`)
  case 'ramadan':return ramadanTable()
  case 'jump':return jump()
  case 'marks':return marks()
@@ -449,4 +501,4 @@ document.addEventListener('click',async e=>{
 })
 render()
 setInterval(()=>{tick();checkAlerts()},1000)
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})
+if(!phone&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})

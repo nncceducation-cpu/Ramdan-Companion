@@ -15,6 +15,9 @@ Arabic word explanations from السراج في بيان غريب القرآن, 
 Arabic verse commentary from المختصر في تفسير القرآن الكريم (2026-12-25), https://quranpedia.net/dumps/tafsir-book-2003.json.gz
 English verse translation by Saheeh International (1.1.2), https://quranpedia.net/translation-books/1947.json
 Short plain-language word hints in the interface are editorial study aids, separate from the cited translations.
+Additional calls to prayer (converted to mono MP3):
+The Adhan, recited by Aaqib Azeez. Atcovi, CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3
+Azan.ogg by Andrewler, gain reduced 2 dB, CC BY-SA 4.0 including the converted recording https://creativecommons.org/licenses/by-sa/4.0/ https://commons.wikimedia.org/wiki/File:Azan.ogg
 
 @quran.ws/text
 Copyright 2026 Quran.ws

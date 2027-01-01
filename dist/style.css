@@ -263,3 +263,51 @@ dialog{padding:18px}
 .rootCard b,.lexGloss{font:normal 1.5rem/1.6 Arial,sans-serif;color:var(--forest)}
 .rootCard span{font-size:.86rem}
 .lexGloss{font-size:1.18rem;margin:10px 0}
+#language{width:118px;margin:0;font-size:.9rem;font-weight:700;padding:8px 25px 8px 9px;color:var(--teal);background-position:right 8px center}
+.alertPanel .baseChoice,.prayerChoice,.alertRow,.modeTabs{display:flex;align-items:center}
+.baseChoice{background:var(--light);color:var(--teal);width:100%;border-radius:16px;text-align:start;gap:15px;padding:15px}
+.baseChoice span,.prayerChoice{flex:1;text-align:start}
+.baseChoice small,.baseChoice b{display:block}
+.baseChoice small,.prayerChoice span{font-weight:550;font-size:.88rem}
+.alertRow{border-bottom:1px solid var(--line);gap:10px}
+.alertRow .prayerChoice{justify-content:space-between;min-height:52px;padding:6px 0}
+.prayerChoice span{color:var(--muted);text-align:end}
+.bellToggle{min-height:44px}
+.alertRow:hover .prayerChoice b{color:var(--teal)}
+#tonePrefs output{float:inline-end;color:var(--teal)}
+#tonePrefs input{padding:0}
+#tonePrefs select:disabled{opacity:.65}
+#alertStatus{font-size:.94rem;color:#8d4d16}
+.modeTabs{margin:16px auto 0;border-radius:16px;background:#eff5f2;padding:4px;max-width:560px}
+.modeTabs button{flex:1;padding:10px 4px;min-height:44px;border-radius:13px;color:var(--teal);font-size:.93rem}
+.modeTabs button[aria-pressed=true]{background:var(--forest);color:white}
+#tafseer{margin:26px auto;text-align:start}
+#tafseer article{border-top:1px solid var(--line);padding:16px 0}
+#tafseer article b{border-radius:8px;background:var(--light);padding:3px 10px;color:var(--teal)}
+#tafseer article p[lang=ar]{font:normal 1.28rem/1.9 Arial,sans-serif;color:var(--forest);text-align:right}
+#tafseer article p[lang=en]{text-align:left;line-height:1.65}
+#tafseer small{display:block;margin-bottom:14px;color:var(--muted)}
+.pager,#countdown,.dial,#face{direction:ltr}
+html[dir=rtl] :is(h1,h2,h3,.over,nav,button,label,select){letter-spacing:normal}
+html[dir=rtl] .heroData{background:linear-gradient(270deg,#073636f7, #07363694 50%,transparent)}
+html[dir=rtl] .hero h1 span{padding-inline-start:12px}
+html[dir=rtl] .day{text-align:right}
+html[dir=rtl] .dateSwitch .icon,html[dir=rtl] button[data-a^="month:"] .icon{transform:scaleX(-1)}
+html[dir=rtl] select:not(#language){background-position:left 10px center;padding-inline:12px 32px}
+html[dir=rtl] #config{border-left:0;padding:6px}
+html[dir=rtl] .switch{direction:ltr}
+html[lang=ar] .reader>.hint:first-of-type span,html[lang=ar] .reader>.hint:first-of-type br{display:none}
+html[lang=ur] :is(button,h1,h2,h3,select){line-height:1.65}
+.prayers>.row,.prayers>.row>.actions,.reader>.row,.sub{flex-wrap:wrap;gap:8px}
+@media(max-width:1200px){.brand{font-size:1.12rem}.bar,.utils{gap:7px}nav a{padding:10px 7px}.bar #place span{max-width:65px}}
+@media(min-width:851px) and (max-width:1100px){.bar{height:auto;min-height:78px;flex-wrap:wrap;padding-block:9px}.bar nav{order:3;flex:1 0 100%;justify-content:center}}
+@media(max-width:650px){#language{width:94px;font-size:.82rem}.bar #place span,.bar #place .icon:last-child{display:none}.bar .brand{font-size:.96rem;min-width:0}.bar .brand img{width:29px}.modeTabs button{font-size:.85rem}.pager .primary,.pager .soft{width:auto;flex:1}.timeBox b{white-space:normal}.reader .actions{flex-wrap:wrap}}
+@media(max-width:385px){.bar .brand{max-width:125px}.bar .utils{gap:4px}#config{padding-left:4px}#language{width:83px}}
+#legal{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:.9rem;color:var(--teal);padding:0 12px 38px}
+.calendarScroll{max-height:43dvh}
+.calendarScroll small{display:block;font-weight:750;color:var(--teal)}
+.calDay{display:block;min-width:65px}
+.calDay small{font-weight:500;color:var(--muted)}
+.calendarScroll th:first-child,.calendarScroll td:first-child{position:sticky;inset-inline-start:0;background:#f1f8f5}
+.calendarScroll th:first-child{z-index:2}
+@media(max-width:900px){#legal{padding-bottom:115px}main.wrap{padding-bottom:34px}}
