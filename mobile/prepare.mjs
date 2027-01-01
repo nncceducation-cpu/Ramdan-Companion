@@ -16,6 +16,16 @@ modify('www/app.js', js=>{
   return js.replaceAll('Saheeh International',translation)
 })
 modify('www/credits.txt', text=>text+'\n\nEnglish translation: '+translation+'\n'+source+'\nThe text and notes are distributed unchanged via Quranpedia. See QuranEnc.com for corrections.\n')
+const corpusNotice = [
+  'Quranic Arabic Corpus (Version 0.4)',
+  'Copyright (C) 2011 Kais Dukes',
+  'License: GNU General Public License',
+  'This app uses morphological annotations via Quranics, with the underlying verified text from the Tanzil project. The original annotation file must be distributed verbatim. Applications must credit the Corpus, link to its site and retain the copyright notice.',
+  'https://corpus.quran.com/',
+  'https://corpus.quran.com/download/'
+].join('\n')
+const pluginNotices=['core','ios','android','local-notifications','haptics','geolocation'].map(pkg=>'@capacitor/'+pkg+'\n'+fs.readFileSync('node_modules/@capacitor/'+pkg+'/LICENSE','utf8'))
+fs.appendFileSync('www/credits.txt','\n'+[corpusNotice,...pluginNotices].join('\n\n')+'\n')
 const cap=(...args)=>execFileSync('node_modules/.bin/cap',args,{stdio:'inherit'})
 const icon=()=>sharp('../dist/mark.svg',{density:1800}).flatten({background:'#09554d'})
 const version=process.env.BUILD_NUMBER||'1'
