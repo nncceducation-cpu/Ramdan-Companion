@@ -15,7 +15,8 @@ const action=a=>{const el=doc.querySelector('[data-a="'+a+'"]');assert(el,a);el.
 async function test(){
  await wait()
  const data=require('./dist/pages.json')
- let total=0
+ const dict=require('./dist/lexicon.json')
+ let total=0,rooted=0
  for(let i=0;i<604;i++){
   if(i)action('page:'+(i+1))
   await wait()
@@ -24,6 +25,9 @@ async function test(){
   for(const [j,b] of buttons.entries()){
    assert.equal(b.textContent,words[j][0]);assert.equal(b.dataset.a,'word:'+j)
    assert(words[j][1]&&words[j][2])
+   const [root,ar]=dict.lex[dict.pages[i][j]]
+   assert(ar.trim().length>0)
+   if(root)rooted++
   }
   total+=buttons.length
   assert.deepEqual([...doc.querySelectorAll('.ayah')].map(x=>x.textContent),words.map(w=>w[4]).filter(Boolean))
@@ -39,6 +43,7 @@ async function test(){
   action('close');action('read');await wait()
  }
  assert.equal(total,77432)
+ assert.equal(rooted,50268)
  const state=JSON.parse(w.localStorage.ramdan1)
  assert.equal(new Set(state.read).size,604)
  assert.deepEqual(state.marks,[1]);assert.equal(state.saved.length,1)
@@ -50,6 +55,11 @@ async function test(){
  action('word:0');await wait()
  assert(doc.querySelector('.meaning').textContent.includes('In the name of'))
  assert(doc.querySelector('.meaning').textContent.includes('باسم الله'))
+ assert(doc.querySelector('.rootCard').textContent.includes('س م و'))
+ for(const [index,root] of [[13,'No root listed'],[16,'ع و ن']]){
+  action('word:'+index);await wait()
+  assert(doc.querySelector('.rootCard').textContent.includes(root))
+ }
  action('close')
  w.location.hash='today';await new Promise(r=>w.addEventListener('hashchange',r,{once:true}))
  action('ramadan');assert([29,30].includes(doc.querySelectorAll('tbody tr').length))

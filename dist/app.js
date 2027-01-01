@@ -24,7 +24,9 @@ const bearing=()=>direction(s)
 const directionLabel=()=>bearing()==null?'No unique direction':bearing().toFixed(1)+'° '+compassPoint()
 const compassPoint=()=>['N','NE','E','SE','S','SW','W','NW'][Math.round(bearing()/45)%8]
 const navs={today:['house','Today'],quran:['book-open','Quran'],qibla:['compass','Qibla'],khitma:['book-open-check','Khitma']}
+let textOnly=false
 function render(){
+ madinah.dispose()
  route=Object.hasOwn(navs,location.hash.slice(1))?location.hash.slice(1):'today'
  if(route!='qibla')stopCompass()
  document.querySelector('nav').innerHTML=Object.entries(navs).map(([id,[icon,title]])=>`<a href="#${id}" ${route===id?'aria-current="page"':''}>${ico(icon)}${title}</a>`).join('')
@@ -134,16 +136,32 @@ function khitma(){
  }).join(''):''}
  <p>Saved on this device. Your bookmarks are separate from your plan.</p>${s.read.length?btn('reset','Restart Khitma','plain'):''}</section>`
 }
+function spread(){return madinah.supported&&madinah.wide?.matches&&!s.single&&!s.flow&&!textOnly}
+function leaves(){
+ const first=s.page-(s.page%2===0?1:0)
+ return spread()?[first,first+1]:[s.page]
+}
+function turn(dir){
+ const pages=leaves(),p=dir>0?pages.at(-1)+1:pages[0]-1
+ if(p>0&&p<=604)go(p)
+}
 function reader(){
- const p=s.page, marked=s.marks.includes(p)
- return `<section class="card reader"><div class="row"><h2>Madinah Quran</h2><div class="actions">
- ${btn('jump',ico('search'),'round','Find surah, juz or page')}${btn('marks',ico('book-marked'),'round','Saved pages and words')}${btn('bookmark',ico(marked?'bookmark-check':'bookmark'),'round '+(marked?'active':''),marked?'Remove bookmark':'Bookmark page')}</div></div>
+ const p=s.page,pages=leaves(),both=pages.length===2
+ const mark=n=>btn('bookmark'+(both?':'+n:''),ico(s.marks.includes(n)?'bookmark-check':'bookmark'),'round '+(s.marks.includes(n)?'active':''),(s.marks.includes(n)?'Remove bookmark from page ':'Bookmark page ')+n)
+ const read=n=>btn('read'+(both?':'+n:''),ico('check')+(s.read.includes(n)?'Page '+n+' read':'Mark page '+n+' read'),s.read.includes(n)?'soft':'primary')
+ const prev=pages[0]>1?btn('page:'+(pages[0]-1),ico('chevron-right'),'round','Previous page'):'<span></span>'
+ const next=pages.at(-1)<604?btn('page:'+(pages.at(-1)+1),ico('chevron-left'),'round','Next page'):'<span></span>'
+ const indicator=btn('jump',(both?'Pages ':'Page ')+pages.join(' / ')+' of 604','plain')
+ return `<section class="card reader ${both?'spread':''}"><div class="row"><h2>Madinah Quran</h2><div class="actions">
+ ${btn('jump',ico('search'),'round','Find surah, juz or page')}${btn('marks',ico('book-marked'),'round','Saved pages and words')}${both?'':mark(p)}</div></div>
  <div class="row readerBar">${btn('jump',esc(surahAt(p))+' · Juz '+meta.pages[p-1][1]+ico('chevron-down',16),'plain')}
- <div class="actions">${btn('layout',s.flow?'Print layout':'Large text','pill')}${s.flow?btn('smaller','A-','round')+btn('larger','A+','round'):''}</div></div>
- <div class="pager">${p>1?btn('page:'+(p-1),ico('chevron-left'),'round','Previous page'):'<span></span>'}${btn('jump','Page '+p+' / 604','plain')}${p<604?btn('page:'+(p+1),ico('chevron-right'),'round','Next page'):'<span></span>'}</div>
- <p class="hint">Tap a word for its meaning<br><span lang="ar" dir="rtl">اضغط على كلمة لمعرفة معناها</span></p>
+ <div class="actions">${!s.flow&&!textOnly&&madinah.supported&&madinah.wide?.matches?btn('spread',both?'Single page':'Two pages','pill'):''}
+ ${btn('layout',s.flow?'Print layout':'Large text','pill')}${s.flow?btn('smaller','A-','round')+btn('larger','A+','round'):''}</div></div>
+ <div class="pager">${next}${indicator}${prev}</div>
+ <p class="hint">Tap a word for its meaning and root<br><span lang="ar" dir="rtl">اضغط على كلمة لمعرفة معناها وجذرها</span></p>
+ ${s.flow||textOnly||!madinah.supported?'':`<div id="printBook" dir="rtl">${pages.map(n=>`<div class="leaf"><canvas data-p="${n}" aria-hidden="true"></canvas>${both?`<div class="actions" dir="ltr">${mark(n)}${read(n)}</div>`:''}</div>`).join('')}</div>`}
  <div id="paper" lang="ar" dir="rtl" class="${s.flow?'flow':''}" style="--size:${s.size}px">…</div>
- <div class="pager bottom">${p>1?btn('page:'+(p-1),ico('chevron-left'),'round','Previous page'):'<span></span>'}${btn('read',ico('check')+(s.read.includes(p)?'Page read':'Mark as read'),s.read.includes(p)?'soft':'primary')}${p<604?btn('page:'+(p+1),'Next'+ico('chevron-right',16),'pill'):'<span></span>'}</div>
+ <div class="pager bottom">${next}${both?indicator:read(p)}${prev}</div>
  <p class="hint">Hafs · Madinah 1441 AH · King Fahd Complex via Quran.ws</p></section>`
 }
 async function json(file){
@@ -156,6 +174,9 @@ async function showPage(){
  const data=await json('pages')
  if($('paper')!==paper)return
  reading=data[p-1].flat()
+ madinah.show($('printBook'),s.saved,word,turn,()=>{
+  textOnly=true;render();toast('Print could not load. Showing Hafs text. Reopen the reader to retry.')
+ })
  paper.classList.toggle('opening',p<=2)
  let index=0
  paper.innerHTML=data[p-1].map(line=>{
@@ -169,12 +190,12 @@ async function showPage(){
  }).join('')
  await document.fonts.load('32px Hafs')
  fit()
- if(wordFocus!=null){paper.querySelector('[data-a="word:'+wordFocus+'"]')?.focus();wordFocus=null}
+ if(wordFocus!=null){word(wordFocus);wordFocus=null}
  }catch{paper.innerHTML=btn('retry','Reload page','pill')}
 }
 function fit(){
  let paper=$('paper')
- if(!paper||s.flow)return
+ if(!paper||s.flow||$('printBook')?.classList.contains('ready'))return
  const lines=[...paper.querySelectorAll('.line')]
  for(const l of lines)l.style.fontSize=''
  const max=Math.max(...lines.map(l=>l.scrollWidth))
@@ -207,26 +228,37 @@ const glosses={
  'the most merciful':'الذي يرحم عباده','the most gracious':'الذي تشمل رحمته جميع الخلق','the book':'الكتاب المذكور في الآية','the last day':'يوم القيامة','the hereafter':'الحياة بعد الموت',
  'the believers':'الذين آمنوا بالله','the people':'الناس','the truth':'الحق الذي لا باطل فيه','the day':'اليوم المذكور في الآية','a sign':'علامة تدلّ على أمر','the messenger':'من أرسله الله ليبلّغ رسالته'
 }
-async function word(i){
- const [text,en,tr,key]=reading[i],p=s.page
+async function word(i,p=s.page){
+ const [text,en,tr,key]=(await json('pages'))[p-1].flat()[i]
+ let entry
+ try{
+  const dict=await json('lexicon')
+  entry=dict.lex[dict.pages[p-1][i]]
+ }catch{}
+ const [root,arabic,lemma]=entry||[]
  const plain=basics[norm(text)],simple=(key.startsWith('1:')||key==='112:1')?plain:null
  const hint=simple?.[0]||glosses[en.toLowerCase()]
  const saved=s.saved.some(x=>x.p===p&&x.i===i)
  pop('Word meaning · '+key,`<div class="focusWord" dir="rtl" lang="ar">${esc(text)}</div>
- <div class="meaning">${hint?'<div lang="ar" dir="rtl">'+esc(hint)+'</div>':''}<strong>${esc(simple?.[1]||en)}</strong><p>${esc(tr)}</p></div>
- <div id="ctx">Loading verse context...</div>
- ${btn('keep:'+i,ico(saved?'bookmark-check':'bookmark')+(saved?'Remove saved word':'Save word'),'soft')}`)
+ <div class="meaning"><div lang="ar" dir="rtl">${esc(hint||arabic||'تعذّر تحميل المعنى')}</div>
+ <strong>${esc(simple?.[1]||en)}</strong><p>${esc(tr)}</p></div>
+ <div class="rootCard"><div><small>Arabic root · الجذر</small>
+ ${!entry?'Unavailable':root?`<b lang="ar" dir="rtl" title="${esc(root)}">${esc([...root].join(' '))}</b>`:'<span>No root listed · لا جذر مُدرَج</span>'}</div>
+ ${lemma?`<div><small>Dictionary form · المدخل</small><b lang="ar" dir="rtl">${esc(lemma)}</b></div>`:''}</div>
+ ${hint&&arabic&&hint!==arabic?`<p class="lexGloss" lang="ar" dir="rtl">المعنى المعجمي: ${esc(arabic)}</p>`:''}
+  <div id="ctx">Loading verse context...</div>
+ ${btn('keep:'+i+(p===s.page?'':':'+p),ico(saved?'bookmark-check':'bookmark')+(saved?'Remove saved word':'Save word'),'soft')}`)
  const box=$('ctx')
  try{
  const [ar,eng,list]=(await json('context'+Math.floor((parseInt(key)-1)/19)))[key]
  const match=list.find(([k])=>norm(k)===norm(text))||list.find(([k])=>k.split(/\s+/).some(w=>norm(w)===norm(text)))
  const bits=eng.split('<div'),clean=t=>esc(t.replace(/<[^>]*>/g,' ').trim())
  const def=match&&!simple?`<div dir="rtl" lang="ar" class="definition"><b>${esc(match[0])}</b> · ${esc(match[1])}<p>${esc(match[2])}</p></div>`:''
- box.innerHTML=def+`<details ${!def&&!simple?'open':''}><summary>Verse in context · معنى الآية</summary>
+ box.innerHTML=def+`<details><summary>Verse in context · معنى الآية</summary>
  <p dir="rtl" lang="ar">${clean(ar)}</p><small>المختصر في تفسير القرآن الكريم</small>
  <p>${clean(bits[0])}</p><small>Saheeh International</small>
  ${bits[1]?'<details><summary>Translation notes</summary>'+clean('<div'+bits.slice(1).join('<div'))+'</details>':''}</details>`
- }catch{box.innerHTML=btn('word:'+i,'Reload explanation','pill')}
+ }catch{box.innerHTML=btn('word:'+i+':'+p,'Reload explanation','pill')}
 }
 function marks(){
  pop('Bookmarks',`<h3>Pages</h3>${s.marks.map(p=>btn('page:'+p,surahAt(p)+' · '+p,'day')).join('')||'<p>Tap the bookmark in the Quran reader to save a page.</p>'}<h3>Words</h3>${s.saved.map(x=>btn('open:'+x.p+':'+x.i,`<span class="arabic">${esc(x.text)}</span>${esc(x.en)} · ${x.key}`,'day')).join('')||'<p>Tap any word in the Quran to save its meaning.</p>'}`)
@@ -266,7 +298,7 @@ function settings(){
  <details><summary>Adjust times in minutes</summary><div class="adjust">${names.map((name,i)=>`<label>${name}<input type="number" id="adj${i}" required min="-45" max="45" value="${s.offsets[i]}"></label>`).join('')}</div></details>
  <p>Compare with your local mosque. Hijri dates follow Umm al-Qura and may differ from local moon sightings. The Umm al-Qura method uses a 120-minute Isha interval during Ramadan.</p>
  <button class="primary">Save settings</button></form>
- ${btn('alerts',ico('bell')+'Adhan & alerts','soft')}<p>Hafs 1441 AH layout via Quran.ws. Arabic commentary and Saheeh International via <a href="https://quranpedia.net" target="_blank" rel="noopener">Quranpedia</a>. Adhan recorded by ejaz215 (CC BY 3.0).</p><a href="credits.txt" target="_blank">Sources and licences</a>`)
+ ${btn('alerts',ico('bell')+'Adhan & alerts','soft')}<p>Hafs 1441 AH print via Quran.ws. Arabic word glosses from Quranics. Roots and dictionary forms from the Quranic Arabic Corpus. Arabic commentary and Saheeh International via <a href="https://quranpedia.net" target="_blank" rel="noopener">Quranpedia</a>. Adhan recorded by ejaz215 (CC BY 3.0).</p><a href="credits.txt" target="_blank">Sources and licences</a> · <a href="print-notice.txt" target="_blank">Madinah print notice</a>`)
 }
 function alerts(){
  pop('Adhan & alerts',`<p>Call to prayer from the Prophet's Mosque, Madinah.</p>
@@ -342,8 +374,13 @@ function checkAlerts(){
  }
  }
 }
-window.addEventListener('hashchange',()=>{modal.close();render();scrollTo(0,0)})
+window.addEventListener('hashchange',()=>{textOnly=false;modal.close();render();scrollTo(0,0)})
 window.addEventListener('resize',fit)
+madinah.wide?.addEventListener('change',()=>{if(route==='quran')render()})
+window.addEventListener('keydown',e=>{
+ if(route!=='quran'||modal.open||e.altKey||e.metaKey||e.ctrlKey)return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turn(e.key==='ArrowLeft'?1:-1)}
+})
 modal.onclick=e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()}
 document.addEventListener('submit',e=>{
  e.preventDefault()
@@ -393,19 +430,20 @@ document.addEventListener('click',async e=>{
  case 'marks':return marks()
  case 'open':wordFocus=+w;return go(n)
  case 'page':return go(n)
- case 'word':return word(n)
+ case 'word':return word(n,+w||s.page)
  case 'keep':{
- const idx=s.saved.findIndex(x=>x.p===s.page&&x.i===n)
- const [text,en,,key]=reading[n]
- if(idx<0)s.saved.push({i:n,p:s.page,text,en,key});else s.saved.splice(idx,1)
+ const p=+w||s.page,idx=s.saved.findIndex(x=>x.p===p&&x.i===n)
+ const [text,en,,key]=(await json("pages"))[p-1].flat()[n]
+ if(idx<0)s.saved.push({i:n,p,text,en,key});else s.saved.splice(idx,1)
  modal.close();break}
- case 'bookmark':toggle(s.marks,s.page);toast(s.marks.includes(s.page)?'Page bookmarked':'Bookmark removed');break
- case 'read':toggle(s.read,s.page);toast(s.read.includes(s.page)?'Added to your Khitma':'Page marked unread');break
+ case 'bookmark':toggle(s.marks,n||s.page);toast(s.marks.includes(n||s.page)?'Page bookmarked':'Bookmark removed');break
+ case 'read':toggle(s.read,n||s.page);toast(s.read.includes(n||s.page)?'Added to your Khitma':'Page marked unread');break
  case 'reset':pop('Restart Khitma?','<p>This clears your reading progress. Saved words and bookmarks will stay.</p>'+btn('confirmReset','Clear progress','primary'));return
  case 'confirmReset':s.read=[];s.start=today;modal.close();break
  case 'smaller':s.size=Math.max(22,s.size-3);break
  case 'larger':s.size=Math.min(60,s.size+3);break
- case 'layout':s.flow=!s.flow;break
+ case 'layout':textOnly=false;s.flow=!s.flow;break
+ case 'spread':s.single=!s.single;break
  }
  save();render()
 })

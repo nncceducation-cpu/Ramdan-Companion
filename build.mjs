@@ -63,5 +63,5 @@ const locations=require('city-timezones').cityMapping.map(x=>{
  return [[x.city,x.province,x.iso2].filter(Boolean).join(', '),x.lat,x.lng,zone]
 })
 save('locations.js','const locations='+JSON.stringify(locations))
-save('credits.txt',read('../CREDITS.md')+'\n'+['@quran.ws/text','adhan','@photostructure/tz-lookup','lucide-static','@fontsource-variable/manrope','@fontsource/lora'].map(pkg=>pkg+'\n'+read(pkg+'/LICENSE')).join('\n')+'\nCity-timezones MIT: Kevin Roberts (city-timezones).\n'+read('geo-tz/LICENSE.md'))
+save('credits.txt',read('../CREDITS.md')+'\n'+['@quran.ws/text','adhan','@photostructure/tz-lookup','lucide-static','@fontsource-variable/manrope','@fontsource/lora'].map(pkg=>pkg+'\n'+read(pkg+'/LICENSE')).join('\n')+'\nCity-timezones MIT: Kevin Roberts (city-timezones).\n'+read('geo-tz/LICENSE.md')+'\nQuran.ws engine:\n'+read('@quran.ws/engine/LICENSES/MIT.txt')+'\n'+read('../dist/print-notice.txt')+'\n'+read('../GPL-3.txt'))
 await build({stdin:{contents:"import './solar-refine.mjs';import * as adhan from 'adhan';import tz from '@photostructure/tz-lookup';export {adhan,tz}",resolveDir:process.cwd()},bundle:true,minify:true,globalName:'lib',outfile:'dist/lib.js'})
