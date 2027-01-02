@@ -1,4 +1,4 @@
-# Ramdan Companion 1.0 mobile release candidate
+# Ramadan & Prayer Times 1.0 mobile release candidate
 
 Run npm ci in mobile, then node prepare.mjs android ios. The script copies the bundled reader and prayer app from ../dist and generates disposable native projects. The proposed identifier is ca.nncceducation.ramdancompanion. Verify availability and ownership before registration. No production signing credentials are in this repository.
 
@@ -7,11 +7,11 @@ Before using the manual Codemagic workflows, configure an App Store distribution
 On real phones, check the audio stop control, orientation permissions, location denial and manual city selection. With notifications allowed, verify the ten-day queue is replaced on location, schedule or language changes and cleared when disabled. Confirm the foreground audio, short alerts and haptics in normal, silent and locked states. Operating-system reminders may be delayed by battery restrictions. No guarantee of locked-screen Athan playback.
 
 ## Listing draft
-Ramdan Companion
+Ramadan & Prayer Times
 
-Google Play short description: Prayer times, Azan alerts, Qibla compass, Quran and Ramadan fasting calendar
+Google Play short description: Quran, Qibla & Fasting Tracker
 
-Apple subtitle: Prayer Times, Qibla & Quran
+Apple subtitle: Quran, Qibla & Fasting Tracker
 
 Apple keywords (English): `azan,athan,adhan,ramadan,quibla,salah,namaz,iftar,suhoor,hijri,tafsir,imsak,muslim,compass,khitma`
 

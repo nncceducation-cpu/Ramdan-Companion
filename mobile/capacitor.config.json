@@ -1,6 +1,6 @@
 {
   "appId": "ca.nncceducation.ramdancompanion",
-  "appName": "Ramdan Companion",
+  "appName": "Ramadan & Prayer Times",
   "webDir": "www",
   "ios": {
     "contentInset": "automatic"

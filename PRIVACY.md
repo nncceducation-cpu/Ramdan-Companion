@@ -1,6 +1,6 @@
-# Ramdan Companion | Privacy Policy
+# Ramadan & Prayer Times | Privacy Policy
 
-Effective January 1, 2027. Ramdan Companion is maintained by nncceducation-cpu. No app account, advertising, tracking or analytics SDK is used. We do not sell personal data.
+Effective January 1, 2027. Ramadan & Prayer Times is maintained by nncceducation-cpu. No app account, advertising, tracking or analytics SDK is used. We do not sell personal data.
 
 **Location and compass.** Choose a city manually or grant optional location access. The app stores your chosen coordinates and time zone locally and computes prayer times and Qibla direction on your device. Compass readings are used while the compass is active. The app does not transmit your coordinates or compass readings to us. Your device or browser may use its own location services.
 

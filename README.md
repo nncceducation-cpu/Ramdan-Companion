@@ -1,4 +1,4 @@
-# Ramdan Companion
+# Ramadan & Prayer Times
 
 A mobile-first prayer timetable and Quran reader. The entire web app, including fonts, the Madinah recording and the reading datasets, is in **dist/**. Serve that directory over HTTPS or on localhost. If serving the repository root, index.html opens dist/. No database, account or API credentials required.
 

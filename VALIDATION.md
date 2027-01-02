@@ -1,4 +1,4 @@
-# Ramdan Companion | 2027 simulation report
+# Ramadan & Prayer Times | 2027 simulation report
 
 Run on January 1, 2027 with Node 24.24.0 and the pinned dependencies. This is a simulation on a finite geographic sample, not certification by a mosque or a guarantee for every physical location.
 
