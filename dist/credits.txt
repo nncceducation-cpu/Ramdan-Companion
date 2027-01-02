@@ -1,4 +1,4 @@
-# Ramdan Companion sources
+# Ramadan & Prayer Times sources
 Hafs, Madinah edition (1441 AH layout). Quranic text and Uthmanic Hafs v3.0 font from the King Fahd Glorious Quran Printing Complex via Quran.ws. Data from @quran.ws/text by Quran.ws, CC BY 4.0, https://github.com/quran-ws/quran-text, version 1.0.0 or as pinned in package-lock.json. Data regrouped by printed lines and annotated with English glosses. The print reader uses the King Fahd Complex vector edition, Quran.ws QVP v1.1.0, hafs-kfgqpc-1441, at https://cdn.quran.ws/qvp/v1.1.0/hafs-kfgqpc-1441/manifest.json. Pages repacked without changing the text. See dist/print-notice.txt for the Complex's usage terms. Quran.ws engine 1.0.2 (MIT).
 
 Arabic dictionary glosses: Quranics (2026), Quranics: the Quran, read closely and tested honestly. https://quranics.net/downloads/quranics-words-v5-20261125.zip (CC BY 4.0 for original glosses, https://creativecommons.org/licenses/by/4.0/). Entries selected by stem, regrouped by page and supplemented with Arabic labels for pronouns and opening letters. Glosses describe dictionary senses and may differ from the contextual meaning.

@@ -1,6 +1,6 @@
 workflows:
   ramdan-ios:
-    name: Ramdan Companion iOS
+    name: Ramadan & Prayer Times iOS
     instance_type: mac_mini_m2
     working_directory: mobile
     environment:
@@ -18,7 +18,7 @@ workflows:
         script: |
           npm ci
           node prepare.mjs ios
-      - name: Provision Ramdan Companion for the App Store
+      - name: Provision Ramadan & Prayer Times for the App Store
         script: |
           set -e
           test "$(node -p "require('./capacitor.config.json').appId")" = "$BUNDLE_ID"
@@ -41,7 +41,7 @@ workflows:
       - mobile/build/ios/ipa/*.ipa
       - build/ios/ipa/*.ipa
   ramdan-android:
-    name: Ramdan Companion Android
+    name: Ramadan & Prayer Times Android
     instance_type: mac_mini_m2
     working_directory: mobile
     environment:

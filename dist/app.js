@@ -325,7 +325,7 @@ function closePreview(){if(playing?.preview)stop()}
 function calendar(){
  if(!s.alarms.length){pop('Select prayers',btn('alerts','Choose prayer reminders','primary'));return}
  const stamp=date=>date.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
- let list=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ramdan Companion//Prayer Times//EN']
+ let list=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ramadan & Prayer Times//Prayer Times//EN']
  for(let n=0;n<30;n++)for(const {name,i,date,day} of schedule(move(today,n),s)){
  if(s.alarms.includes(i)&&!isNaN(date)&&date>new Date())list.push('BEGIN:VEVENT','UID:'+day+'-'+i+'@ramdan-companion','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(date),'DTEND:'+stamp(new Date(+date+300000)),'SUMMARY:'+name+' prayer','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+name,'TRIGGER:PT0M','END:VALARM','END:VEVENT')
  }

@@ -19,7 +19,8 @@ header{background:#fff;border-bottom:1px solid var(--line)}
 .bar,.row{justify-content:space-between}
 .bar{height:84px;gap:14px}
 .brand{gap:12px;font:500 1.38rem Lora,Georgia;color:var(--forest);letter-spacing:-.7px}
-.brand img{width:42px}
+.brand img{width:42px;flex-shrink:0}
+.brand span{min-width:0;line-height:1.15}
 nav{gap:4px}
 nav a,.pill,.round,.dateSwitch{border-radius:30px;font-size:.91rem;font-weight:700}
 nav a{gap:8px;padding:12px 16px;color:#546b67}
@@ -301,8 +302,8 @@ html[lang=ur] :is(button,h1,h2,h3,select){line-height:1.65}
 .prayers>.row,.prayers>.row>.actions,.reader>.row,.sub{flex-wrap:wrap;gap:8px}
 @media(max-width:1200px){.brand{font-size:1.12rem}.bar,.utils{gap:7px}nav a{padding:10px 7px}.bar #place span{max-width:65px}}
 @media(min-width:851px) and (max-width:1100px){.bar{height:auto;min-height:78px;flex-wrap:wrap;padding-block:9px}.bar nav{order:3;flex:1 0 100%;justify-content:center}}
-@media(max-width:650px){#language{width:94px;font-size:.82rem}.bar #place span,.bar #place .icon:last-child{display:none}.bar .brand{font-size:.96rem;min-width:0}.bar .brand img{width:29px}.modeTabs button{font-size:.85rem}.pager .primary,.pager .soft{width:auto;flex:1}.timeBox b{white-space:normal}.reader .actions{flex-wrap:wrap}}
-@media(max-width:385px){.bar .brand{max-width:125px}.bar .utils{gap:4px}#config{padding-left:4px}#language{width:83px}}
+@media(max-width:650px){#language{width:94px;font-size:.82rem}.bar #place span,.bar #place .icon:last-child{display:none} .bar .brand{font-size:.96rem;min-width:0;flex:1 1 auto}.bar .utils{flex-shrink:0}.bar .brand img{width:29px}.modeTabs button{font-size:.85rem}.pager .primary,.pager .soft{width:auto;flex:1}.timeBox b{white-space:normal}.reader .actions{flex-wrap:wrap}}
+@media(max-width:385px){ .bar .brand{max-width:none}.bar .utils{gap:4px}#config{padding-left:4px}#language{width:83px}}
 #legal{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:.9rem;color:var(--teal);padding:0 12px 38px}
 .calendarScroll{max-height:43dvh}
 .calendarScroll small{display:block;font-weight:750;color:var(--teal)}
